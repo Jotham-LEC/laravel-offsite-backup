@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-17
+
 ### Fixed
 
 - **Busy B2 hosts failed nights' backups.** B2 answers an upload part with 503 "Service unavailable, please try again later", and the AWS SDK's default 3 attempts gave up: one production site lost 7 nights in two months, all three spatie tries failing each time. The B2, R2 and Wasabi presets now set `'retries' => ['mode' => 'standard', 'max_attempts' => 10]` (backoff between attempts), and `offsite:doctor` warns when a non-AWS S3 disk makes fewer than 10. Add the line to a disk installed by an earlier version.
@@ -80,7 +82,8 @@ All notable changes to this package are documented here. The format follows [Kee
 - `offsite-manifest.json` inside each archive (before encryption) via spatie's `BackupManifestWasCreated` event.
 - Deployer recipe `recipe/offsite-backup.php`: `offsite:env`, `offsite:acl`, `offsite:scheduler`, `offsite:doctor`, `offsite:run`, `offsite:list`, `offsite:verify`, with pluggable secret sources and a stage guard.
 
-[Unreleased]: https://github.com/Jotham-LEC/laravel-offsite-backup/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/Jotham-LEC/laravel-offsite-backup/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/Jotham-LEC/laravel-offsite-backup/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/Jotham-LEC/laravel-offsite-backup/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/Jotham-LEC/laravel-offsite-backup/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Jotham-LEC/laravel-offsite-backup/compare/v0.1.0...v0.2.0
