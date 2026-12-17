@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Busy B2 hosts failed nights' backups.** B2 answers an upload part with 503 "Service unavailable, please try again later", and the AWS SDK's default 3 attempts gave up: one production site lost 7 nights in two months, all three spatie tries failing each time. The B2, R2 and Wasabi presets now set `'retries' => ['mode' => 'standard', 'max_attempts' => 10]` (backoff between attempts), and `offsite:doctor` warns when a non-AWS S3 disk makes fewer than 10. Add the line to a disk installed by an earlier version.
+
 ## [0.2.2] - 2026-10-08
 
 ### Fixed

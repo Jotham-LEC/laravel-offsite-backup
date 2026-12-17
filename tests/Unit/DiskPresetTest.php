@@ -17,6 +17,12 @@ it('sets when_required checksums and throw for non-AWS endpoints', function (str
     ['wasabi', 'wasabi'],
 ]);
 
+it('retries busy upload parts on non-AWS endpoints', function (string $preset) {
+    $config = eval("return [\n".DiskPreset::snippet($preset).'];');
+
+    expect(array_values($config)[0]['retries'])->toBe(['mode' => 'standard', 'max_attempts' => 10]);
+})->with(['b2', 'r2', 'wasabi']);
+
 it('leaves AWS checksums at the SDK default and uses its own disk name', function () {
     $snippet = DiskPreset::snippet('s3');
 

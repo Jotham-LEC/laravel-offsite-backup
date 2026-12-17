@@ -91,6 +91,8 @@ final class DiskPreset
             $lines[] = '            // The AWS SDK\'s default CRC checksums break uploads to non-AWS endpoints.';
             $lines[] = "            'request_checksum_calculation' => 'when_required',";
             $lines[] = "            'response_checksum_validation' => 'when_required',";
+            $lines[] = '            // Busy hosts answer an upload part with 503 "try again later"; the SDK\'s default 3 attempts give up.';
+            $lines[] = "            'retries' => ['mode' => 'standard', 'max_attempts' => 10],";
         }
 
         $lines[] = "            'throw' => true,";

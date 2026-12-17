@@ -83,6 +83,19 @@ it('requires when_required checksums on non-AWS endpoints', function () {
         ->and(DiskIsReachable::s3Settings('s3', ['driver' => 's3']))->toBe([]);
 });
 
+it('warns when a non-AWS disk keeps the SDK default of 3 attempts', function () {
+    $b2 = ['driver' => 's3', 'endpoint' => 'https://s3.us-west-004.backblazeb2.com'];
+
+    $results = DiskIsReachable::retrySettings('b2', $b2);
+
+    expect($results)->toHaveCount(1)
+        ->and($results[0]->status)->toBe(Status::Warn)
+        ->and($results[0]->message)->toContain('3 attempts')
+        ->and(DiskIsReachable::retrySettings('b2', [...$b2, 'retries' => ['mode' => 'standard', 'max_attempts' => 10]]))->toBe([])
+        ->and(DiskIsReachable::retrySettings('s3', ['driver' => 's3', 'endpoint' => 'https://s3.eu-central-1.amazonaws.com']))->toBe([])
+        ->and(DiskIsReachable::retrySettings('s3', ['driver' => 's3']))->toBe([]);
+});
+
 it('fails when the bucket can\'t be listed', function () {
     config(['filesystems.disks.broken' => [
         'driver' => 's3',

@@ -22,6 +22,7 @@ Every item below happened in production, on apps that "had backups":
 - **Size-cap pruning.** spatie's default `delete_oldest_backups_when_using_more_megabytes_than => 5000` quietly deletes the monthly backups the retention promises to keep.
 - **Symlinks.** Under Deployer, `base_path()` is `releases/N` and `storage/` is a symlink. With `follow_links => false`, including `base_path()` skips all of storage.
 - **B2 checksums.** Newer AWS SDKs send CRC checksums by default, which B2 (and other non-AWS endpoints) reject. The disk needs `request_checksum_calculation` and `response_checksum_validation` set to `when_required`.
+- **B2 503s.** A busy B2 host answers an upload part with 503 "try again later". With the AWS SDK's default 3 attempts, a night's archive fails on it. The disk needs `'retries' => ['mode' => 'standard', 'max_attempts' => 10]`.
 - **Object Lock.** Locked objects can't be deleted, so a write probe stays until its retention ends. A key without delete rights also makes `backup:clean` fail.
 - **pg_dump newer than the server.** A pg_dump 17 dump of a PostgreSQL 16 server contains `SET transaction_timeout`, which a 16 server rejects. Restore drills need a client and server at least as new as the pg_dump.
 - Also: `DB_CONNECTION` was SQLite locally and PostgreSQL in production, and missing from another `.env`, so spatie dumped `mysql`; `pg_dump` was older than the server; `MAIL_FROM_ADDRESS` was still `hello@{{DOMAIN}}`, which spatie rejects before every run; `.env` changed after `config:cache`; a staging host sharing the crontab would have uploaded under the production name; 1Password asked for approval once per secret, and Deployer's prompts got dismissed.
@@ -110,7 +111,7 @@ For a slow PostgreSQL dump, set a timeout on the connection in `config/database.
 
 ## Disk presets
 
-`php artisan offsite:install --disk=b2|r2|s3|wasabi` prints a disk for `config/filesystems.php` and the `.env` keys it reads. Every preset sets `'throw' => true`. Non-AWS endpoints (B2, R2, Wasabi) also set `request_checksum_calculation` and `response_checksum_validation` to `when_required`, and `offsite:doctor` fails if a non-AWS S3 disk lacks them. The S3 preset is named `s3-offsite` so it doesn't collide with Laravel's `s3` disk.
+`php artisan offsite:install --disk=b2|r2|s3|wasabi` prints a disk for `config/filesystems.php` and the `.env` keys it reads. Every preset sets `'throw' => true`. Non-AWS endpoints (B2, R2, Wasabi) also set `request_checksum_calculation` and `response_checksum_validation` to `when_required`, and `offsite:doctor` fails if a non-AWS S3 disk lacks them. They retry an upload part up to 10 times (`'retries' => ['mode' => 'standard', 'max_attempts' => 10]`), and `offsite:doctor` warns about a non-AWS S3 disk that makes fewer attempts. The S3 preset is named `s3-offsite` so it doesn't collide with Laravel's `s3` disk.
 
 ## Security
 

@@ -52,7 +52,7 @@ class DiskIsReachable implements Check
         $results = [];
 
         if (($config['driver'] ?? null) === 's3') {
-            $results = [...$results, ...self::s3Settings($disk, $config)];
+            $results = [...$results, ...self::s3Settings($disk, $config), ...self::retrySettings($disk, $config)];
         }
 
         if (($config['throw'] ?? false) !== true) {
@@ -151,6 +151,34 @@ class DiskIsReachable implements Check
         return [CheckResult::fail(
             "Disk '{$disk}' ({$host}) isn't AWS but ".implode(' and ', $wrong)." isn't 'when_required': uploads fail with checksum errors.",
             "Set 'request_checksum_calculation' => 'when_required' and 'response_checksum_validation' => 'when_required'.",
+        )];
+    }
+
+    /**
+     * B2 and other S3-compatible hosts answer a busy upload part with 503 "try again later". With the
+     * SDK's default 3 attempts a whole night's archive fails on it.
+     *
+     * @param  array<string, mixed>  $config
+     * @return list<CheckResult>
+     */
+    public static function retrySettings(string $disk, array $config): array
+    {
+        $endpoint = is_string($config['endpoint'] ?? null) ? $config['endpoint'] : '';
+        $host = (string) parse_url($endpoint, PHP_URL_HOST);
+
+        if ($endpoint === '' || str_ends_with($host, '.amazonaws.com')) {
+            return [];
+        }
+
+        $attempts = (int) ($config['retries']['max_attempts'] ?? 3);
+
+        if ($attempts >= 10) {
+            return [];
+        }
+
+        return [CheckResult::warn(
+            "Disk '{$disk}' ({$host}) makes {$attempts} attempts per upload part: a busy host's 503s can fail a night's backup.",
+            "Set 'retries' => ['mode' => 'standard', 'max_attempts' => 10].",
         )];
     }
 
